@@ -171,14 +171,14 @@ public sealed class MixedContentTests
         const string input = "a\u200b {\"x\":\"\u200b\"}";
         var options = new ProcessingOptions { Mode = FormatMode.Mixed };
         var result = processor.Process(input, options);
-        var finding = Assert.Single(result.Findings.Where(f => f.CodePoint == "U+200B"));
+        var finding = Assert.Single(result.Findings, f => f.CodePoint == "U+200B");
         Assert.Equal(2, finding.Count);
         Assert.Equal(1, finding.FirstOffset);
         Assert.Equal("Partly removed", finding.Action);
         Assert.Equal(1, result.Removed);
         var inspect = processor.Process(input, options, inspectOnly: true);
         Assert.Equal(input, inspect.Output);
-        Assert.Equal("Preserved", Assert.Single(inspect.Findings.Where(f => f.CodePoint == "U+200B")).Action);
+        Assert.Equal("Preserved", Assert.Single(inspect.Findings, f => f.CodePoint == "U+200B").Action);
     }
 
     [Fact]
