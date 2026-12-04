@@ -114,12 +114,13 @@ public partial class MainWindow : Window
     private void OnPreviewKeyDown(object sender, KeyEventArgs e)
     {
         var modifiers = Keyboard.Modifiers;
-        if (e.Key == Key.C && modifiers == ModifierKeys.Control && TryCopyOutputWithoutSelection())
+        var key = e.Key == Key.System ? e.SystemKey : e.Key;
+        if (key == Key.C && modifiers == ModifierKeys.Control && TryCopyOutputWithoutSelection())
         {
             e.Handled = true;
             return;
         }
-        var command = (e.Key, modifiers) switch
+        var command = (key, modifiers) switch
         {
             (Key.Enter, ModifierKeys.Control) or (Key.F5, ModifierKeys.None) => vm.ProcessCommand,
             (Key.Enter, ModifierKeys.Control | ModifierKeys.Shift) => vm.ProcessCopyCommand,
