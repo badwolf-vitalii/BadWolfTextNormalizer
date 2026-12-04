@@ -1,0 +1,208 @@
+using System.ComponentModel;
+using System.Runtime.CompilerServices;
+using System.Reflection;
+using System.Windows;
+using System.Windows.Input;
+using BadWolfTextNormalizer.Core;
+using BadWolfTextNormalizer.Commands;
+using BadWolfTextNormalizer.Services;
+
+namespace BadWolfTextNormalizer.ViewModels;
+
+public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
+{
+    private readonly TextProcessingService processor = new();
+    private readonly ThemeService themes = new();
+    private readonly SettingsService store = new();
+    private CancellationTokenSource? active;
+    private string input = "", output = "", status = "Ready", error = "";
+    private bool busy;
+    private ProcessingResult? result;
+    public AppSettings Settings { get; private set; }
+    public event PropertyChangedEventHandler? PropertyChanged;
+    public event Action? SettingsRequested;
+    public event Action? InspectorRequested;
+    public event Action? OpenRequested;
+    public event Action? SaveRequested;
+
+    public MainViewModel()
+    {
+        Settings = store.Load(out var warning);
+        themes.Apply(Settings.Theme);
+        Error = warning ?? "";
+        ProcessCommand = new RelayCommand(() => _ = ProcessAsync());
+        ProcessCopyCommand = new RelayCommand(() => _ = ProcessAsync(copy: true));
+        PasteCommand = new RelayCommand(() => Paste(false));
+        PasteProcessCommand = new RelayCommand(() => Paste(true));
+        CopyInputCommand = new RelayCommand(() => Copy(Input));
+        CopyOutputCommand = new RelayCommand(() => Copy(Output));
+        ClearInputCommand = new RelayCommand(() => Input = "");
+        ClearOutputCommand = new RelayCommand(() => { Cancel(); Output = ""; });
+        ClearAllCommand = new RelayCommand(() => { Input = ""; Cancel(); Output = ""; Error = ""; Status = "Ready"; });
+        SwapCommand = new RelayCommand(() => { string previous = Input; Input = Output; Output = previous; });
+        UseOutputCommand = new RelayCommand(() => Input = Output);
+        CancelCommand = new RelayCommand(Cancel);
+        SettingsCommand = new RelayCommand(() => SettingsRequested?.Invoke());
+        InspectorCommand = new RelayCommand(() => InspectorRequested?.Invoke());
+        OpenCommand = new RelayCommand(() => OpenRequested?.Invoke());
+        SaveCommand = new RelayCommand(() => SaveRequested?.Invoke());
+    }
+
+    public string Title => "BadWolfTextNormalizer v" +
+        (Assembly.GetExecutingAssembly().GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "1.0.0");
+    public Array Modes => Enum.GetValues<FormatMode>();
+    public Array Profiles => Enum.GetValues<NormalizationProfile>();
+    public Array Themes => Enum.GetValues<AppTheme>();
+    public string Input
+    {
+        get => input;
+        set
+        {
+            if (input == value) return;
+            input = value;
+            Notify();
+            result = null;
+            Cancel();
+            Status = "Input changed";
+            Error = "";
+            if (Settings.ProcessOnChange) _ = ProcessAsync(delay: true);
+        }
+    }
+    public string Output { get => output; private set { output = value; Notify(); } }
+    public string Status { get => status; private set { status = value; Notify(); } }
+    public string Error { get => error; private set { error = value; Notify(); } }
+    public bool Busy { get => busy; private set { busy = value; Notify(); } }
+    public FormatMode Mode { get => Settings.Processing.Mode; set { Settings.Processing.Mode = value; Cancel(); result = null; Notify(); } }
+    public bool Minify { get => Settings.Processing.Minify; set { Settings.Processing.Minify = value; Cancel(); result = null; Notify(); } }
+    public AppTheme Theme { get => Settings.Theme; set { Settings.Theme = value; themes.Apply(value); Notify(); Persist(); } }
+    public NormalizationProfile Profile
+    {
+        get => Settings.Profile;
+        set
+        {
+            if (value == Settings.Profile) return;
+            Settings.Profile = value;
+            if (value != NormalizationProfile.Custom) Settings.Processing.Normalization = NormalizationOptions.ForProfile(value);
+            Cancel(); result = null;
+            Notify();
+            Persist();
+        }
+    }
+    public TextWrapping Wrap => Settings.WordWrap ? TextWrapping.Wrap : TextWrapping.NoWrap;
+    public double EditorFontSize => Settings.FontSize;
+    public ICommand ProcessCommand { get; }
+    public ICommand ProcessCopyCommand { get; }
+    public ICommand PasteCommand { get; }
+    public ICommand PasteProcessCommand { get; }
+    public ICommand CopyInputCommand { get; }
+    public ICommand CopyOutputCommand { get; }
+    public ICommand ClearInputCommand { get; }
+    public ICommand ClearOutputCommand { get; }
+    public ICommand ClearAllCommand { get; }
+    public ICommand SwapCommand { get; }
+    public ICommand UseOutputCommand { get; }
+    public ICommand CancelCommand { get; }
+    public ICommand SettingsCommand { get; }
+    public ICommand InspectorCommand { get; }
+    public ICommand OpenCommand { get; }
+    public ICommand SaveCommand { get; }
+
+    public async Task<ProcessingResult?> ProcessAsync(bool copy = false, bool delay = false, bool inspectOnly = false)
+    {
+        Cancel();
+        var cts = new CancellationTokenSource();
+        active = cts;
+        string source = Input;
+        var options = Settings.Snapshot().Processing;
+        Busy = true;
+        try
+        {
+            if (delay) await Task.Delay(350, cts.Token);
+            var processed = await Task.Run(() => processor.Process(source, options, cts.Token, inspectOnly), cts.Token);
+            if (active != cts || cts.IsCancellationRequested) return null;
+            if (!inspectOnly)
+            {
+                result = processed;
+                Output = processed.Output;
+                Error = processed.Error ?? "";
+                if (processed.Success && (copy || Settings.CopyAfterProcess)) Copy(Output);
+            }
+            Status = $"{processed.Format} | Input: {processed.InputStats.Characters:N0} chars | Output: {processed.OutputStats.Characters:N0} chars | " +
+                $"{processed.InputStats.Words:N0} words | {processed.InputStats.Lines:N0} lines | " +
+                $"{processed.UnusualCount:N0} found | {processed.Removed:N0} removed | {processed.Replaced:N0} replaced | {processed.Elapsed.TotalMilliseconds:N1} ms";
+            return processed;
+        }
+        catch (OperationCanceledException) { return null; }
+        catch (Exception ex) { if (active == cts) Error = ex.Message; return null; }
+        finally
+        {
+            if (active == cts) { active = null; Busy = false; }
+            cts.Dispose();
+        }
+    }
+
+    public Task<ProcessingResult?> InspectAsync() => result is not null
+        ? Task.FromResult<ProcessingResult?>(result) : ProcessAsync(inspectOnly: true);
+
+    public void Paste(bool force)
+    {
+        try
+        {
+            if (!Clipboard.ContainsText()) return;
+            Input = Clipboard.GetText();
+            if (force || Settings.ProcessOnPaste) _ = ProcessAsync();
+        }
+        catch (Exception ex) { Error = "Clipboard: " + ex.Message; }
+    }
+
+    public void Copy(string value)
+    {
+        try
+        {
+            if (value.Length == 0) Clipboard.Clear();
+            else Clipboard.SetText(value);
+        }
+        catch (Exception ex) { Error = "Clipboard: " + ex.Message; }
+    }
+
+    public async Task OpenFileAsync(string path, TextEncoding encoding)
+    {
+        try
+        {
+            Input = await new FileService().ReadAsync(path, encoding);
+            Settings.LastFolder = System.IO.Path.GetDirectoryName(path) ?? "";
+            if (Settings.ProcessOnOpen) await ProcessAsync();
+            Persist();
+        }
+        catch (Exception ex) { Error = "Open file: " + ex.Message; }
+    }
+    public async Task SaveFileAsync(string path, TextEncoding encoding)
+    {
+        try
+        {
+            await new FileService().WriteAsync(path, Output, encoding);
+            Settings.LastFolder = System.IO.Path.GetDirectoryName(path) ?? "";
+            Settings.SaveEncoding = encoding;
+            Persist();
+        }
+        catch (Exception ex) { Error = "Save file: " + ex.Message; }
+    }
+    public void ReplaceSettings(AppSettings settings)
+    {
+        Cancel();
+        Settings = settings;
+        result = null;
+        themes.Apply(Settings.Theme);
+        Notify(nameof(Theme)); Notify(nameof(Profile)); Notify(nameof(Mode));
+        Notify(nameof(Minify)); Notify(nameof(Wrap)); Notify(nameof(EditorFontSize));
+        Persist();
+    }
+    public void Persist()
+    {
+        try { store.Save(Settings); }
+        catch (Exception ex) { Error = "Save settings: " + ex.Message; }
+    }
+    public void Cancel() { active?.Cancel(); active = null; Busy = false; }
+    private void Notify([CallerMemberName] string? name = null) => PropertyChanged?.Invoke(this, new(name));
+    public void Dispose() { Cancel(); themes.Dispose(); }
+}
