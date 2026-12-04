@@ -39,7 +39,7 @@
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                 <Button x:Name="ThemeButton" Style="{StaticResource ThemeButton}" Content="{Binding ThemeButtonLabel}"
                         Command="{Binding ToggleThemeCommand}" ToolTip="Switch light/dark appearance"/>
-                <Button Margin="2,0,0,0" Command="{Binding SettingsCommand}" ToolTip="Settings (Ctrl+,)">
+                <Button Margin="2,0,0,0" Command="{Binding SettingsCommand}" ToolTip="Settings (F10 / Ctrl+,)" AutomationProperties.AcceleratorKey="F10">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="&#xE713;" FontFamily="Segoe MDL2 Assets" Margin="0,0,7,0" VerticalAlignment="Center"/>
                         <TextBlock Text="Settings" VerticalAlignment="Center"/>

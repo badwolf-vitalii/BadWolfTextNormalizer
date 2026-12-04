@@ -128,7 +128,7 @@ public partial class MainWindow : Window
             (Key.O, ModifierKeys.Control) => vm.OpenCommand,
             (Key.S, ModifierKeys.Control) => vm.SaveCommand,
             (Key.Delete, ModifierKeys.Control | ModifierKeys.Shift) => vm.ClearAllCommand,
-            (Key.OemComma, ModifierKeys.Control) => vm.SettingsCommand,
+            (Key.OemComma, ModifierKeys.Control) or (Key.F10, ModifierKeys.None) => vm.SettingsCommand,
             (Key.F6, ModifierKeys.None) => vm.InspectorCommand,
             _ => null
         };
