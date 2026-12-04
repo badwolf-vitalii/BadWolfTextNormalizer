@@ -76,6 +76,7 @@ public sealed record AppSettings
     public bool ProcessOnOpen { get; set; }
     public bool ProcessOnChange { get; set; }
     public bool CopyAfterProcess { get; set; }
+    public bool ConfirmCloseWithUncopiedOutput { get; set; }
     public bool WordWrap { get; set; }
     public double FontSize { get; set; } = 14;
     public double Width { get; set; } = 1180;

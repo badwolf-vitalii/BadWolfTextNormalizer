@@ -58,6 +58,9 @@
                 <CheckBox Content="Process after opening a file" IsChecked="{Binding Settings.ProcessOnOpen}"/>
                 <CheckBox Content="Process after input changes" IsChecked="{Binding Settings.ProcessOnChange}"/>
                 <CheckBox Content="Copy result automatically" IsChecked="{Binding Settings.CopyAfterProcess}"/>
+                <CheckBox Content="Confirm exit if output has not been copied"
+                          IsChecked="{Binding Settings.ConfirmCloseWithUncopiedOutput}"
+                          ToolTip="Ask before closing if the current output contains text and has not been fully copied."/>
                 <CheckBox Content="Word wrap" IsChecked="{Binding Settings.WordWrap}"/>
                 <TextBlock Text="Editor font size" Margin="0,6,0,4"/>
                 <Slider Minimum="10" Maximum="32" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding Settings.FontSize}"/>

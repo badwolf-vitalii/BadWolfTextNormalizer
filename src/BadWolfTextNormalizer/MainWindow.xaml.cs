@@ -13,6 +13,7 @@ namespace BadWolfTextNormalizer;
 public partial class MainWindow : Window
 {
     private readonly MainViewModel vm;
+    private bool closingPromptOpen;
 
     public MainWindow()
     {
@@ -39,6 +40,7 @@ public partial class MainWindow : Window
         if (vm.Settings.Maximized) WindowState = WindowState.Maximized;
         Loaded += OnLoaded;
         DataObject.AddPastingHandler(InputEditor, OnEditorPaste);
+        CommandManager.AddPreviewExecutedHandler(OutputEditor, OnOutputPreviewExecuted);
     }
 
     private async void OnLoaded(object sender, RoutedEventArgs e)
@@ -115,6 +117,12 @@ public partial class MainWindow : Window
     {
         var modifiers = Keyboard.Modifiers;
         var key = e.Key == Key.System ? e.SystemKey : e.Key;
+        if (key == Key.Escape && modifiers == ModifierKeys.None)
+        {
+            e.Handled = true;
+            if (!e.IsRepeat) Close();
+            return;
+        }
         if (key == Key.C && modifiers == ModifierKeys.Control && TryCopyOutputWithoutSelection())
         {
             e.Handled = true;
@@ -148,8 +156,45 @@ public partial class MainWindow : Window
         return true;
     }
 
+    private void OnOutputPreviewExecuted(object sender, ExecutedRoutedEventArgs e)
+    {
+        // A complete selection copied by the native TextBox command (including its
+        // context menu) counts as copying the current output. Partial selections
+        // keep the standard WPF behavior and do not clear the exit warning.
+        if (e.Command != ApplicationCommands.Copy || OutputEditor.SelectionLength == 0 ||
+            OutputEditor.SelectionStart != 0 || OutputEditor.SelectionLength != OutputEditor.Text.Length)
+            return;
+
+        e.Handled = true;
+        vm.CopyOutput();
+    }
+
     private void OnClosing(object? sender, CancelEventArgs e)
     {
+        if (closingPromptOpen)
+        {
+            e.Cancel = true;
+            return;
+        }
+        if (vm.Settings.ConfirmCloseWithUncopiedOutput && vm.HasUncopiedOutput)
+        {
+            closingPromptOpen = true;
+            try
+            {
+                var dialog = new ConfirmExitWindow { Owner = this };
+                if (dialog.ShowDialog() != true ||
+                    (dialog.CopyBeforeClosing && !vm.CopyOutput()))
+                {
+                    e.Cancel = true;
+                    return;
+                }
+            }
+            finally
+            {
+                closingPromptOpen = false;
+            }
+        }
+
         var bounds = RestoreBounds;
         if (!bounds.IsEmpty)
         {

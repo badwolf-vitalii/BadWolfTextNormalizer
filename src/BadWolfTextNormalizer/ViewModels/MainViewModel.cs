@@ -20,6 +20,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     private bool disposed;
     private string input = "", output = "", status = "Ready", error = "";
     private bool busy;
+    private bool outputCopied;
     private ProcessingResult? result;
     public AppSettings Settings { get; private set; }
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -39,7 +40,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         PasteCommand = new RelayCommand(() => Paste(false));
         PasteProcessCommand = new RelayCommand(() => Paste(true));
         CopyInputCommand = new RelayCommand(() => Copy(Input));
-        CopyOutputCommand = new RelayCommand(() => Copy(Output));
+        CopyOutputCommand = new RelayCommand(() => CopyOutput());
         ClearInputCommand = new RelayCommand(() => Input = "");
         ClearOutputCommand = new RelayCommand(() => { Cancel(); Output = ""; });
         ClearAllCommand = new RelayCommand(() => { Input = ""; Cancel(); Output = ""; Error = ""; Status = "Ready"; });
@@ -77,7 +78,20 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         if (allowAutomaticProcessing && Settings.ProcessOnChange) _ = ProcessAsync(delay: true);
     }
 
-    public string Output { get => output; private set { output = value; Notify(); } }
+    public string Output
+    {
+        get => output;
+        private set
+        {
+            if (string.Equals(output, value, StringComparison.Ordinal)) return;
+            output = value;
+            outputCopied = false;
+            Notify();
+            Notify(nameof(HasUncopiedOutput));
+        }
+    }
+
+    public bool HasUncopiedOutput => !string.IsNullOrWhiteSpace(Output) && !outputCopied;
     public string Status { get => status; private set { status = value; Notify(); } }
     public string Error { get => error; private set { error = value; Notify(); } }
     public bool Busy { get => busy; private set { busy = value; Notify(); } }
@@ -137,7 +151,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
                 Error = processed.Error ?? processed.Warning ?? "";
                 if (processed.Success && (copy || Settings.CopyAfterProcess))
                 {
-                    Copy(Output);
+                    CopyOutput();
                     if (string.IsNullOrEmpty(Error)) Error = processed.Warning ?? "";
                 }
             }
@@ -210,14 +224,27 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         catch (Exception ex) { Error = "Clipboard: " + ex.Message; }
     }
 
-    public void Copy(string value)
+    public bool CopyOutput()
+    {
+        if (!Copy(Output)) return false;
+        outputCopied = true;
+        Notify(nameof(HasUncopiedOutput));
+        return true;
+    }
+
+    public bool Copy(string value)
     {
         try
         {
             if (value.Length == 0) Clipboard.Clear();
             else Clipboard.SetText(value);
+            return true;
         }
-        catch (Exception ex) { Error = "Clipboard: " + ex.Message; }
+        catch (Exception ex)
+        {
+            Error = "Clipboard: " + ex.Message;
+            return false;
+        }
     }
 
     public async Task OpenFileAsync(string path, TextEncoding encoding)
