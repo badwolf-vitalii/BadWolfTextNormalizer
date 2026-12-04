@@ -11,7 +11,8 @@ public sealed class TextNormalizationService
         return Normalize(input, options, new CharacterAudit(input, token), token);
     }
 
-    internal string Normalize(string input, NormalizationOptions o, CharacterAudit audit, CancellationToken token)
+    internal string Normalize(string input, NormalizationOptions o, CharacterAudit audit, CancellationToken token,
+        bool startsMidLine = false, bool endsMidLine = false)
     {
         var sb = new StringBuilder(input.Length);
         int offset = 0;
@@ -66,7 +67,7 @@ public sealed class TextNormalizationService
             }
         }
         if (o.CollapseSpaces || o.TrimLeading || o.TrimTrailing || o.CollapseBlankLines || o.LineEndings != LineEndingMode.PreserveOriginal)
-            result = ProcessLines(result, o, audit, token);
+            result = ProcessLines(result, o, audit, token, startsMidLine, endsMidLine);
         token.ThrowIfCancellationRequested();
         return result;
     }
@@ -100,7 +101,8 @@ public sealed class TextNormalizationService
         return null;
     }
 
-    private static string ProcessLines(string value, NormalizationOptions o, CharacterAudit audit, CancellationToken token)
+    private static string ProcessLines(string value, NormalizationOptions o, CharacterAudit audit, CancellationToken token,
+        bool startsMidLine, bool endsMidLine)
     {
         var output = new StringBuilder(value.Length);
         bool previousBlank = false;
@@ -117,11 +119,11 @@ public sealed class TextNormalizationService
             int next = end;
             if (next < value.Length && value[next++] == '\r' && next < value.Length && value[next] == '\n') next++;
             int left = start, right = end;
-            if (o.TrimLeading)
+            if (o.TrimLeading && !(start == 0 && startsMidLine))
                 while (left < right && value[left] == ' ') { audit.Change(new Rune(' '), ""); left++; }
-            if (o.TrimTrailing)
+            if (o.TrimTrailing && !(end == value.Length && endsMidLine))
                 while (right > left && value[right - 1] == ' ') { audit.Change(new Rune(' '), ""); right--; }
-            bool blank = true;
+            bool blank = !(start == 0 && startsMidLine) && !(end == value.Length && endsMidLine);
             for (int i = left; i < right; i++)
                 if (value[i] is not (' ' or '\t')) { blank = false; break; }
             if (o.CollapseBlankLines && blank && previousBlank && next > end)

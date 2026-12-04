@@ -4,8 +4,8 @@ using System.Text.Json.Serialization;
 
 namespace BadWolfTextNormalizer.Core;
 
-public enum FormatMode { Auto, PlainText, Json, Xml }
-public enum DetectedFormat { PlainText, Json, Xml, InvalidJson, InvalidXml }
+public enum FormatMode { Auto, PlainText, Json, Xml, Mixed }
+public enum DetectedFormat { PlainText, Json, Xml, InvalidJson, InvalidXml, Mixed }
 public enum NormalizationProfile { Safe, Standard, Strict, Custom }
 public enum UnicodeForm { None, NFC, NFD, NFKC, NFKD }
 public enum LineEndingMode { PreserveOriginal, Windows, Unix }
@@ -123,6 +123,10 @@ public sealed record ProcessingResult(string Output, DetectedFormat Format, stri
     int Removed, int Replaced, TimeSpan Elapsed)
 {
     public bool Success => Error is null;
+    public int JsonBlocks { get; init; }
+    public int XmlBlocks { get; init; }
+    public int SkippedBlocks { get; init; }
+    public string? Warning { get; init; }
     public int UnusualCount => Findings.Where(f => f.Category != UnicodeCategory.SpaceSeparator.ToString()
         || f.CodePoint != "U+0020").Sum(f => f.Count);
 }

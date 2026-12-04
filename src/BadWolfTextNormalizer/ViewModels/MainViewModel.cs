@@ -128,10 +128,17 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             {
                 result = processed;
                 Output = processed.Output;
-                Error = processed.Error ?? "";
-                if (processed.Success && (copy || Settings.CopyAfterProcess)) Copy(Output);
+                Error = processed.Error ?? processed.Warning ?? "";
+                if (processed.Success && (copy || Settings.CopyAfterProcess))
+                {
+                    Copy(Output);
+                    if (string.IsNullOrEmpty(Error)) Error = processed.Warning ?? "";
+                }
             }
-            Status = $"{processed.Format} | Input: {processed.InputStats.Characters:N0} chars | Output: {processed.OutputStats.Characters:N0} chars | " +
+            string blockSummary = processed.Format == DetectedFormat.Mixed
+                ? $" | JSON: {processed.JsonBlocks} | XML: {processed.XmlBlocks} | Skipped: {processed.SkippedBlocks}"
+                : "";
+            Status = $"{processed.Format}{blockSummary} | Input: {processed.InputStats.Characters:N0} chars | Output: {processed.OutputStats.Characters:N0} chars | " +
                 $"{processed.InputStats.Words:N0} words | {processed.InputStats.Lines:N0} lines | " +
                 $"{processed.UnusualCount:N0} found | {processed.Removed:N0} removed | {processed.Replaced:N0} replaced | {processed.Elapsed.TotalMilliseconds:N1} ms";
             return processed;

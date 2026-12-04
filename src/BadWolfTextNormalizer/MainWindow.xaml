@@ -60,10 +60,10 @@
                 <Button Content="Clear all" Command="{Binding ClearAllCommand}"/>
                 <Border Width="1" Height="24" Background="{DynamicResource CardBorder}" Margin="6,0,12,0"/>
                 <TextBlock Text="Mode" VerticalAlignment="Center" Margin="0,0,7,0" Foreground="{DynamicResource Muted}"/>
-                <ComboBox Style="{StaticResource ToolbarCombo}" Width="112" ItemsSource="{Binding Modes}" SelectedItem="{Binding Mode}"/>
+                <ComboBox Style="{StaticResource ToolbarCombo}" Width="112" ItemsSource="{Binding Modes}" SelectedItem="{Binding Mode}" ToolTip="Auto detects plain text, JSON, XML and mixed content. Mixed formats embedded structured blocks."/>
                 <TextBlock Text="Profile" VerticalAlignment="Center" Margin="4,0,7,0" Foreground="{DynamicResource Muted}"/>
                 <ComboBox Style="{StaticResource ToolbarCombo}" Width="106" ItemsSource="{Binding Profiles}" SelectedItem="{Binding Profile}"/>
-                <CheckBox Content="Minify" Margin="6,0,14,0" VerticalAlignment="Center" IsChecked="{Binding Minify}"/>
+                <CheckBox Content="Minify" Margin="6,0,14,0" VerticalAlignment="Center" IsChecked="{Binding Minify}" ToolTip="Compact JSON/XML, including blocks inside mixed text."/>
                 <Button Content="Inspect" Command="{Binding InspectorCommand}" ToolTip="Character Inspector (F6)"/>
                 <Button Content="Cancel" Command="{Binding CancelCommand}" IsEnabled="{Binding Busy}" Margin="0"/>
             </WrapPanel>
