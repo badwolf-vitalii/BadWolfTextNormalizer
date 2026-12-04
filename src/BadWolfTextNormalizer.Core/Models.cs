@@ -70,6 +70,8 @@ public sealed record AppSettings
     public AppTheme Theme { get; set; } = AppTheme.System;
     public NormalizationProfile Profile { get; set; } = NormalizationProfile.Safe;
     public ProcessingOptions Processing { get; set; } = new();
+    public bool LoadClipboardOnStartup { get; set; }
+    public bool ProcessClipboardOnStartup { get; set; }
     public bool ProcessOnPaste { get; set; }
     public bool ProcessOnOpen { get; set; }
     public bool ProcessOnChange { get; set; }

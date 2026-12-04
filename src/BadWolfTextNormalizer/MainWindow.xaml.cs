@@ -37,8 +37,15 @@ public partial class MainWindow : Window
         InputColumn.Width = new GridLength(vm.Settings.SplitRatio, GridUnitType.Star);
         OutputColumn.Width = new GridLength(1 - vm.Settings.SplitRatio, GridUnitType.Star);
         if (vm.Settings.Maximized) WindowState = WindowState.Maximized;
-        Loaded += (_, _) => InputEditor.Focus();
+        Loaded += OnLoaded;
         DataObject.AddPastingHandler(InputEditor, OnEditorPaste);
+    }
+
+    private async void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        Loaded -= OnLoaded;
+        InputEditor.Focus();
+        await vm.LoadStartupClipboardAsync();
     }
 
     private void OnEditorPaste(object sender, DataObjectPastingEventArgs e)
@@ -107,6 +114,11 @@ public partial class MainWindow : Window
     private void OnPreviewKeyDown(object sender, KeyEventArgs e)
     {
         var modifiers = Keyboard.Modifiers;
+        if (e.Key == Key.C && modifiers == ModifierKeys.Control && TryCopyOutputWithoutSelection())
+        {
+            e.Handled = true;
+            return;
+        }
         var command = (e.Key, modifiers) switch
         {
             (Key.Enter, ModifierKeys.Control) or (Key.F5, ModifierKeys.None) => vm.ProcessCommand,
@@ -123,6 +135,16 @@ public partial class MainWindow : Window
         if (command is null) return;
         e.Handled = true;
         command.Execute(null);
+    }
+
+    private bool TryCopyOutputWithoutSelection()
+    {
+        if (InputEditor.SelectionLength != 0 || OutputEditor.SelectionLength != 0 ||
+            string.IsNullOrWhiteSpace(vm.Output))
+            return false;
+
+        vm.CopyOutputCommand.Execute(null);
+        return true;
     }
 
     private void OnClosing(object? sender, CancelEventArgs e)

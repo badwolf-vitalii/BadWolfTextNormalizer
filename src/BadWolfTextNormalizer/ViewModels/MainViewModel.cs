@@ -15,6 +15,9 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     private readonly ThemeService themes = new();
     private readonly SettingsService store = new();
     private CancellationTokenSource? active;
+    private CancellationTokenSource? startupLoad;
+    private bool startupAttempted;
+    private bool disposed;
     private string input = "", output = "", status = "Ready", error = "";
     private bool busy;
     private ProcessingResult? result;
@@ -59,18 +62,21 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     public string Input
     {
         get => input;
-        set
-        {
-            if (input == value) return;
-            input = value;
-            Notify();
-            result = null;
-            Cancel();
-            Status = "Input changed";
-            Error = "";
-            if (Settings.ProcessOnChange) _ = ProcessAsync(delay: true);
-        }
+        set => SetInput(value, allowAutomaticProcessing: true);
     }
+
+    private void SetInput(string value, bool allowAutomaticProcessing)
+    {
+        if (input == value) return;
+        input = value;
+        Notify(nameof(Input));
+        result = null;
+        Cancel();
+        Status = "Input changed";
+        Error = "";
+        if (allowAutomaticProcessing && Settings.ProcessOnChange) _ = ProcessAsync(delay: true);
+    }
+
     public string Output { get => output; private set { output = value; Notify(); } }
     public string Status { get => status; private set { status = value; Notify(); } }
     public string Error { get => error; private set { error = value; Notify(); } }
@@ -155,6 +161,44 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     public Task<ProcessingResult?> InspectAsync() => result is not null
         ? Task.FromResult<ProcessingResult?>(result) : ProcessAsync(inspectOnly: true);
 
+    public async Task LoadStartupClipboardAsync()
+    {
+        if (startupAttempted || disposed) return;
+        startupAttempted = true;
+        if (!Settings.LoadClipboardOnStartup) return;
+
+        var cts = new CancellationTokenSource();
+        startupLoad = cts;
+        bool process = Settings.ProcessClipboardOnStartup;
+        try
+        {
+            // Access the clipboard on the UI's STA thread. File probing and reading
+            // are asynchronous and must not overwrite edits made while loading.
+            var content = await new StartupClipboardService().ReadAsync(cts.Token);
+            if (disposed || cts.IsCancellationRequested || startupLoad != cts || content is null) return;
+            startupLoad = null;
+            SetInput(content.Text, allowAutomaticProcessing: false);
+            if (content.FilePath is not null)
+            {
+                Settings.LastFolder = System.IO.Path.GetDirectoryName(content.FilePath) ?? "";
+                Persist();
+            }
+            Status = content.FilePath is null ? "Clipboard text loaded" : "Clipboard file loaded";
+            if (process) await ProcessAsync();
+        }
+        catch (OperationCanceledException) when (cts.IsCancellationRequested) { }
+        catch (Exception ex)
+        {
+            if (!disposed && !cts.IsCancellationRequested && startupLoad == cts)
+                Error = "Startup clipboard: " + ex.Message;
+        }
+        finally
+        {
+            if (startupLoad == cts) startupLoad = null;
+            cts.Dispose();
+        }
+    }
+
     public void Paste(bool force)
     {
         try
@@ -213,7 +257,14 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         try { store.Save(Settings); }
         catch (Exception ex) { Error = "Save settings: " + ex.Message; }
     }
-    public void Cancel() { active?.Cancel(); active = null; Busy = false; }
+    public void Cancel()
+    {
+        startupLoad?.Cancel();
+        startupLoad = null;
+        active?.Cancel();
+        active = null;
+        Busy = false;
+    }
     private void Notify([CallerMemberName] string? name = null) => PropertyChanged?.Invoke(this, new(name));
-    public void Dispose() { Cancel(); themes.Dispose(); }
+    public void Dispose() { disposed = true; Cancel(); themes.Dispose(); }
 }

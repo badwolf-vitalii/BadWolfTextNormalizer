@@ -48,6 +48,12 @@
                 <CheckBox Content="Detect format automatically in Auto mode" IsChecked="{Binding Settings.Processing.AutoDetect}"/>
                 <Separator Margin="0,14"/>
                 <TextBlock Text="Editor and automation" FontSize="17" FontWeight="SemiBold"/>
+                <CheckBox Content="Load clipboard on startup" IsChecked="{Binding Settings.LoadClipboardOnStartup}"
+                          ToolTip="Load a copied local text file or paste clipboard text when the application starts."/>
+                <CheckBox Content="Process clipboard on startup" Margin="26,4,0,4"
+                          IsChecked="{Binding Settings.ProcessClipboardOnStartup}"
+                          IsEnabled="{Binding Settings.LoadClipboardOnStartup}"
+                          ToolTip="Automatically process the text loaded from the clipboard on startup."/>
                 <CheckBox Content="Process after paste" IsChecked="{Binding Settings.ProcessOnPaste}"/>
                 <CheckBox Content="Process after opening a file" IsChecked="{Binding Settings.ProcessOnOpen}"/>
                 <CheckBox Content="Process after input changes" IsChecked="{Binding Settings.ProcessOnChange}"/>
