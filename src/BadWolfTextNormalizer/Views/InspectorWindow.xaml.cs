@@ -1,3 +1,4 @@
+using BadWolfTextNormalizer.Services;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -14,6 +15,7 @@ public partial class InspectorWindow : Window
     {
         this.findings = findings;
         InitializeComponent();
+        ThemeService.TrackWindow(this);
         FindingsGrid.ItemsSource = findings;
     }
     private void OnFilterChanged(object sender, TextChangedEventArgs e)

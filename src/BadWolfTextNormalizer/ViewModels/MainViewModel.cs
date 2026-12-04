@@ -28,6 +28,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     public MainViewModel()
     {
         Settings = store.Load(out var warning);
+        themes.Changed += () => Notify(nameof(ThemeButtonLabel));
         themes.Apply(Settings.Theme);
         Error = warning ?? "";
         ProcessCommand = new RelayCommand(() => _ = ProcessAsync());
@@ -42,14 +43,16 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         SwapCommand = new RelayCommand(() => { string previous = Input; Input = Output; Output = previous; });
         UseOutputCommand = new RelayCommand(() => Input = Output);
         CancelCommand = new RelayCommand(Cancel);
+        ToggleThemeCommand = new RelayCommand(() => Theme = themes.IsDark ? AppTheme.Light : AppTheme.Dark);
         SettingsCommand = new RelayCommand(() => SettingsRequested?.Invoke());
         InspectorCommand = new RelayCommand(() => InspectorRequested?.Invoke());
         OpenCommand = new RelayCommand(() => OpenRequested?.Invoke());
         SaveCommand = new RelayCommand(() => SaveRequested?.Invoke());
     }
 
-    public string Title => "BadWolfTextNormalizer v" +
-        (Assembly.GetExecutingAssembly().GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "1.0.0");
+    public string VersionLabel => "v" + (Assembly.GetExecutingAssembly().GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "1.0.0");
+    public string Title => "BadWolfTextNormalizer " + VersionLabel;
+    public string ThemeButtonLabel => themes.IsDark ? "☀ Light" : "☾ Dark";
     public Array Modes => Enum.GetValues<FormatMode>();
     public Array Profiles => Enum.GetValues<NormalizationProfile>();
     public Array Themes => Enum.GetValues<AppTheme>();
@@ -102,6 +105,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     public ICommand SwapCommand { get; }
     public ICommand UseOutputCommand { get; }
     public ICommand CancelCommand { get; }
+    public ICommand ToggleThemeCommand { get; }
     public ICommand SettingsCommand { get; }
     public ICommand InspectorCommand { get; }
     public ICommand OpenCommand { get; }

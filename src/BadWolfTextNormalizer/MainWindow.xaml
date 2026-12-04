@@ -1,83 +1,148 @@
 <Window x:Class="BadWolfTextNormalizer.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Style="{StaticResource {x:Type Window}}"
         Title="{Binding Title}" Width="1180" Height="760" MinWidth="780" MinHeight="480"
         PreviewKeyDown="OnPreviewKeyDown" Closing="OnClosing" AllowDrop="True" DragOver="OnDragOver" Drop="OnDrop">
-    <DockPanel Margin="16">
-        <Grid DockPanel.Dock="Top" Margin="0,0,0,12">
+    <Window.Resources>
+        <Style x:Key="EditorAction" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Padding" Value="9,4"/>
+            <Setter Property="MinHeight" Value="29"/>
+            <Setter Property="Margin" Value="0,0,5,0"/>
+            <Setter Property="FontSize" Value="12"/>
+        </Style>
+    </Window.Resources>
+    <Grid Background="{DynamicResource Surface}" Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <Grid Grid.Row="0" Margin="0,0,0,15">
             <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-            <StackPanel>
-                <TextBlock Text="{Binding Title}" FontSize="20" FontWeight="SemiBold"/>
-                <TextBlock Text="Local text normalization and formatting" Foreground="{DynamicResource MutedBrush}"/>
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <Border Width="38" Height="38" CornerRadius="10" Background="{DynamicResource Accent}" Margin="0,0,11,0">
+                    <Viewbox Width="23" Height="23">
+                        <Canvas Width="24" Height="24">
+                            <Path Data="M 4,5 L 20,5 M 4,10 L 15,10 M 4,15 L 11,15 M 14,17 L 17,20 L 22,14"
+                                  Stroke="White" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                        </Canvas>
+                    </Viewbox>
+                </Border>
+                <StackPanel VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="BadWolfTextNormalizer" FontSize="20" FontWeight="SemiBold"/>
+                        <Border Background="{DynamicResource GroupSurface}" Padding="6,2" CornerRadius="5" Margin="9,0,0,0" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding VersionLabel}" FontSize="11" Foreground="{DynamicResource Muted}"/>
+                        </Border>
+                    </StackPanel>
+                    <TextBlock Text="Normalize, inspect and format text locally" Foreground="{DynamicResource Muted}" FontSize="12"/>
+                </StackPanel>
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                <ComboBox Width="100" ItemsSource="{Binding Themes}" SelectedItem="{Binding Theme}" ToolTip="Color theme"/>
-                <Button Margin="8,0,0,0" Content="Settings" Command="{Binding SettingsCommand}" ToolTip="Open settings (Ctrl+, )"/>
+                <Button x:Name="ThemeButton" Style="{StaticResource ThemeButton}" Content="{Binding ThemeButtonLabel}"
+                        Command="{Binding ToggleThemeCommand}" ToolTip="Switch light/dark appearance"/>
+                <Button Margin="2,0,0,0" Command="{Binding SettingsCommand}" ToolTip="Settings (Ctrl+,)">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE713;" FontFamily="Segoe MDL2 Assets" Margin="0,0,7,0" VerticalAlignment="Center"/>
+                        <TextBlock Text="Settings" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
             </StackPanel>
         </Grid>
-        <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,12" VerticalAlignment="Center">
-            <Button Content="Process" Style="{StaticResource PrimaryButton}" Command="{Binding ProcessCommand}" ToolTip="Ctrl+Enter / F5"/>
-            <Button Content="Process &amp; Copy" Command="{Binding ProcessCopyCommand}" ToolTip="Ctrl+Shift+Enter"/>
-            <Button Content="Swap" Command="{Binding SwapCommand}"/>
-            <Button Content="Clear all" Command="{Binding ClearAllCommand}"/>
-            <TextBlock Text="Mode" VerticalAlignment="Center" Margin="12,0,5,0"/>
-            <ComboBox Width="108" ItemsSource="{Binding Modes}" SelectedItem="{Binding Mode}"/>
-            <TextBlock Text="Profile" VerticalAlignment="Center" Margin="12,0,5,0"/>
-            <ComboBox Width="104" ItemsSource="{Binding Profiles}" SelectedItem="{Binding Profile}"/>
-            <CheckBox Content="Minify" Margin="12,0" IsChecked="{Binding Minify}"/>
-            <Button Content="Inspect" Command="{Binding InspectorCommand}" ToolTip="Character Inspector (F6)"/>
-            <Button Content="Cancel" Command="{Binding CancelCommand}" IsEnabled="{Binding Busy}"/>
-        </WrapPanel>
-        <Border DockPanel.Dock="Bottom" Margin="0,10,0,0" Padding="6" Background="{DynamicResource SurfaceBrush}" CornerRadius="4">
-            <StackPanel>
-                <TextBlock Text="{Binding Error}" Foreground="{DynamicResource ErrorBrush}" TextWrapping="Wrap"/>
-                <TextBlock Text="{Binding Status}" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
-                <ProgressBar Height="3" IsIndeterminate="{Binding Busy}">
-                    <ProgressBar.Style>
-                        <Style TargetType="ProgressBar">
-                            <Setter Property="Visibility" Value="Collapsed"/>
-                            <Style.Triggers><DataTrigger Binding="{Binding Busy}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
-                        </Style>
-                    </ProgressBar.Style>
-                </ProgressBar>
-            </StackPanel>
+        <Border Grid.Row="1" Background="{DynamicResource InputSurface}" BorderBrush="{DynamicResource CardBorder}"
+                BorderThickness="1" CornerRadius="9" Padding="10,8" Margin="0,0,0,12">
+            <WrapPanel VerticalAlignment="Center">
+                <Button Content="Process" Style="{StaticResource PrimaryButton}" Command="{Binding ProcessCommand}" ToolTip="Ctrl+Enter / F5"/>
+                <Button Content="Process &amp; Copy" Command="{Binding ProcessCopyCommand}" ToolTip="Ctrl+Shift+Enter"/>
+                <Button Content="Swap" Command="{Binding SwapCommand}"/>
+                <Button Content="Clear all" Command="{Binding ClearAllCommand}"/>
+                <Border Width="1" Height="24" Background="{DynamicResource CardBorder}" Margin="6,0,12,0"/>
+                <TextBlock Text="Mode" VerticalAlignment="Center" Margin="0,0,7,0" Foreground="{DynamicResource Muted}"/>
+                <ComboBox Style="{StaticResource ToolbarCombo}" Width="112" ItemsSource="{Binding Modes}" SelectedItem="{Binding Mode}"/>
+                <TextBlock Text="Profile" VerticalAlignment="Center" Margin="4,0,7,0" Foreground="{DynamicResource Muted}"/>
+                <ComboBox Style="{StaticResource ToolbarCombo}" Width="106" ItemsSource="{Binding Profiles}" SelectedItem="{Binding Profile}"/>
+                <CheckBox Content="Minify" Margin="6,0,14,0" VerticalAlignment="Center" IsChecked="{Binding Minify}"/>
+                <Button Content="Inspect" Command="{Binding InspectorCommand}" ToolTip="Character Inspector (F6)"/>
+                <Button Content="Cancel" Command="{Binding CancelCommand}" IsEnabled="{Binding Busy}" Margin="0"/>
+            </WrapPanel>
         </Border>
-        <Grid x:Name="EditorGrid">
+        <Grid x:Name="EditorGrid" Grid.Row="2">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition x:Name="InputColumn" Width="*" MinWidth="260"/>
-                <ColumnDefinition Width="10"/>
+                <ColumnDefinition Width="12"/>
                 <ColumnDefinition x:Name="OutputColumn" Width="*" MinWidth="260"/>
             </Grid.ColumnDefinitions>
-            <DockPanel Grid.Column="0">
-                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
-                    <TextBlock Text="INPUT" FontWeight="SemiBold" DockPanel.Dock="Left" VerticalAlignment="Center"/>
-                    <WrapPanel HorizontalAlignment="Right">
-                        <Button Content="Paste" Command="{Binding PasteCommand}"/>
-                        <Button Content="Copy" Command="{Binding CopyInputCommand}"/>
-                        <Button Content="Clear" Command="{Binding ClearInputCommand}"/>
-                        <Button Content="Open file" Command="{Binding OpenCommand}" Margin="0"/>
-                    </WrapPanel>
+            <Border Grid.Column="0" Background="{DynamicResource InputSurface}" BorderBrush="{DynamicResource CardBorder}" BorderThickness="1" CornerRadius="9">
+                <DockPanel>
+                    <Border DockPanel.Dock="Top" Background="{DynamicResource GroupSurface}" CornerRadius="8,8,0,0" Padding="10,8">
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Left" VerticalAlignment="Center" Margin="0,0,9,0">
+                                <TextBlock Text="Input" FontSize="14" FontWeight="SemiBold"/>
+                                <TextBlock Text="Source text" FontSize="11" Foreground="{DynamicResource Muted}"/>
+                            </StackPanel>
+                            <WrapPanel HorizontalAlignment="Right" VerticalAlignment="Center">
+                                <Button Style="{StaticResource EditorAction}" Content="Paste" Command="{Binding PasteCommand}"/>
+                                <Button Style="{StaticResource EditorAction}" Content="Copy" Command="{Binding CopyInputCommand}"/>
+                                <Button Style="{StaticResource EditorAction}" Content="Clear" Command="{Binding ClearInputCommand}"/>
+                                <Button Style="{StaticResource EditorAction}" Content="Open file" Command="{Binding OpenCommand}" Margin="0"/>
+                            </WrapPanel>
+                        </DockPanel>
+                    </Border>
+                    <TextBox x:Name="InputEditor" Style="{StaticResource EditorTextBox}" Margin="4"
+                             Text="{Binding Input, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" AcceptsTab="True"
+                             VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" TextWrapping="{Binding Wrap}"
+                             FontSize="{Binding EditorFontSize}" SpellCheck.IsEnabled="False"/>
                 </DockPanel>
-                <TextBox x:Name="InputEditor" Text="{Binding Input, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" AcceptsTab="True"
-                         VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" TextWrapping="{Binding Wrap}"
-                         FontFamily="Consolas" FontSize="{Binding EditorFontSize}" SpellCheck.IsEnabled="False"/>
-            </DockPanel>
-            <GridSplitter Grid.Column="1" Width="4" HorizontalAlignment="Center" VerticalAlignment="Stretch"
-                          Background="{DynamicResource BorderBrush}" ResizeBehavior="PreviousAndNext"/>
-            <DockPanel Grid.Column="2">
-                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
-                    <TextBlock Text="OUTPUT" FontWeight="SemiBold" DockPanel.Dock="Left" VerticalAlignment="Center"/>
-                    <WrapPanel HorizontalAlignment="Right">
-                        <Button Content="Copy" Command="{Binding CopyOutputCommand}"/>
-                        <Button Content="Clear" Command="{Binding ClearOutputCommand}"/>
-                        <Button Content="Save as" Command="{Binding SaveCommand}"/>
-                        <Button Content="Use as input" Command="{Binding UseOutputCommand}" Margin="0"/>
-                    </WrapPanel>
+            </Border>
+            <GridSplitter Grid.Column="1" Width="8" HorizontalAlignment="Center" VerticalAlignment="Stretch"
+                          Background="Transparent" ResizeBehavior="PreviousAndNext">
+                <GridSplitter.Template>
+                    <ControlTemplate TargetType="GridSplitter">
+                        <Grid Background="Transparent">
+                            <Border x:Name="Grip" Width="3" Height="40" Background="{DynamicResource ScrollGrip}"
+                                    HorizontalAlignment="Center" VerticalAlignment="Center" CornerRadius="2"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Grip" Property="Background" Value="{DynamicResource Accent}"/></Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Grip" Property="Background" Value="{DynamicResource Accent}"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </GridSplitter.Template>
+            </GridSplitter>
+            <Border Grid.Column="2" Background="{DynamicResource InputSurface}" BorderBrush="{DynamicResource CardBorder}" BorderThickness="1" CornerRadius="9">
+                <DockPanel>
+                    <Border DockPanel.Dock="Top" Background="{DynamicResource GroupSurface}" CornerRadius="8,8,0,0" Padding="10,8">
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Left" VerticalAlignment="Center" Margin="0,0,9,0">
+                                <TextBlock Text="Output" FontSize="14" FontWeight="SemiBold"/>
+                                <TextBlock Text="Processed result" FontSize="11" Foreground="{DynamicResource Muted}"/>
+                            </StackPanel>
+                            <WrapPanel HorizontalAlignment="Right" VerticalAlignment="Center">
+                                <Button Style="{StaticResource EditorAction}" Content="Copy" Command="{Binding CopyOutputCommand}"/>
+                                <Button Style="{StaticResource EditorAction}" Content="Clear" Command="{Binding ClearOutputCommand}"/>
+                                <Button Style="{StaticResource EditorAction}" Content="Save as" Command="{Binding SaveCommand}"/>
+                                <Button Style="{StaticResource EditorAction}" Content="Use as input" Command="{Binding UseOutputCommand}" Margin="0"/>
+                            </WrapPanel>
+                        </DockPanel>
+                    </Border>
+                    <TextBox x:Name="OutputEditor" Style="{StaticResource EditorTextBox}" Margin="4" Text="{Binding Output, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True"
+                             VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" TextWrapping="{Binding Wrap}" FontSize="{Binding EditorFontSize}"/>
                 </DockPanel>
-                <TextBox x:Name="OutputEditor" Text="{Binding Output, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True"
-                         VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" TextWrapping="{Binding Wrap}"
-                         FontFamily="Consolas" FontSize="{Binding EditorFontSize}"/>
-            </DockPanel>
+            </Border>
         </Grid>
-    </DockPanel>
+        <Border Grid.Row="3" Margin="0,12,0,0" Padding="10,8" Background="{DynamicResource InputSurface}"
+                BorderBrush="{DynamicResource CardBorder}" BorderThickness="1" CornerRadius="8">
+            <StackPanel>
+                <TextBlock Text="{Binding Error}" Foreground="{DynamicResource DangerInk}" TextWrapping="Wrap">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock"><Style.Triggers><DataTrigger Binding="{Binding Error}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style>
+                    </TextBlock.Style>
+                </TextBlock>
+                <TextBlock Text="{Binding Status}" TextWrapping="Wrap" Foreground="{DynamicResource Muted}" FontSize="12"/>
+                <ProgressBar Height="3" Margin="0,5,0,0" IsIndeterminate="{Binding Busy}" Visibility="{Binding Busy, Converter={StaticResource BoolVisibility}}"/>
+            </StackPanel>
+        </Border>
+    </Grid>
 </Window>

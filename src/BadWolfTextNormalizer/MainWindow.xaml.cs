@@ -1,3 +1,4 @@
+using BadWolfTextNormalizer.Services;
 using System.ComponentModel;
 using System.IO;
 using System.Windows;
@@ -16,6 +17,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        ThemeService.TrackWindow(this);
         vm = new MainViewModel();
         DataContext = vm;
         vm.SettingsRequested += ShowSettings;
